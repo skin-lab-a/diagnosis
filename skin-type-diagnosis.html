@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>肌タイプ診断 | パーソナライズ肌レポート</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
+
+:root{
+  --ink:#212b2f;
+  --ink-soft:#4a5760;
+  --paper:#f1efe8;
+  --paper-raised:#ffffff;
+  --jade:#3f6d5f;
+  --jade-soft:#e4ede9;
+  --apricot:#d99a4e;
+  --apricot-soft:#f6e7d0;
+  --line:#d8d3c6;
+  --radius:14px;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Inter',sans-serif;
+  line-height:1.7;
+  min-height:100vh;
+  padding:32px 16px 80px;
+}
+.wrap{max-width:720px; margin:0 auto;}
+.eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  letter-spacing:.12em;
+  color:var(--jade);
+  text-transform:uppercase;
+  margin-bottom:10px;
+}
+h1{
+  font-family:'Fraunces',serif;
+  font-weight:600;
+  font-size:clamp(28px,5vw,40px);
+  line-height:1.25;
+  letter-spacing:-.01em;
+}
+h2{
+  font-family:'Fraunces',serif;
+  font-weight:600;
+  font-size:22px;
+  margin-bottom:12px;
+}
+p.lead{color:var(--ink-soft); font-size:15.5px; margin-top:14px; max-width:56ch;}
+
+.card{
+  background:var(--paper-raised);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:32px;
+  margin-top:28px;
+  box-shadow:0 1px 2px rgba(33,43,47,.04);
+}
+
+/* --- intro screen --- */
+.axis-preview{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-top:24px;
+}
+.axis-chip{
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:14px 16px;
+  font-size:13px;
+}
+.axis-chip .k{
+  font-family:'JetBrains Mono',monospace;
+  color:var(--jade);
+  font-size:11px;
+  letter-spacing:.06em;
+}
+.axis-chip .v{color:var(--ink-soft); margin-top:4px;}
+
+button.primary{
+  margin-top:28px;
+  background:var(--ink);
+  color:var(--paper);
+  border:none;
+  border-radius:999px;
+  padding:14px 30px;
+  font-family:'Inter',sans-serif;
+  font-weight:600;
+  font-size:15px;
+  cursor:pointer;
+  transition:transform .15s ease, background .15s ease;
+}
+button.primary:hover{background:var(--jade); transform:translateY(-1px);}
+button.primary:focus-visible{outline:3px solid var(--apricot); outline-offset:2px;}
+
+button.ghost{
+  margin-top:14px;
+  background:transparent;
+  color:var(--ink-soft);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:10px 22px;
+  font-family:'Inter',sans-serif;
+  font-size:13.5px;
+  cursor:pointer;
+}
+button.ghost:hover{border-color:var(--ink-soft); color:var(--ink);}
+
+/* --- quiz screen --- */
+.progress-track{
+  height:4px;
+  background:var(--line);
+  border-radius:99px;
+  overflow:hidden;
+  margin-bottom:22px;
+}
+.progress-fill{
+  height:100%;
+  background:var(--jade);
+  transition:width .3s ease;
+}
+.q-count{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  color:var(--ink-soft);
+  letter-spacing:.06em;
+  margin-bottom:8px;
+}
+.q-text{font-family:'Fraunces',serif; font-size:20px; font-weight:600; margin-bottom:22px; line-height:1.5;}
+.options{display:flex; flex-direction:column; gap:10px;}
+.opt{
+  text-align:left;
+  border:1.5px solid var(--line);
+  background:var(--paper-raised);
+  border-radius:10px;
+  padding:15px 18px;
+  font-size:14.5px;
+  color:var(--ink);
+  cursor:pointer;
+  transition:border-color .12s ease, background .12s ease;
+}
+.opt:hover{border-color:var(--jade); background:var(--jade-soft);}
+.opt:focus-visible{outline:2px solid var(--apricot); outline-offset:2px;}
+
+/* --- result screen --- */
+.type-code{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  letter-spacing:.14em;
+  color:var(--jade);
+  text-transform:uppercase;
+}
+.type-name{
+  font-family:'Fraunces',serif;
+  font-size:clamp(26px,5vw,34px);
+  font-weight:700;
+  margin-top:6px;
+}
+.type-desc{color:var(--ink-soft); margin-top:12px; max-width:60ch;}
+
+.axis-bars{margin-top:26px; display:flex; flex-direction:column; gap:16px;}
+.axis-bar-row .labels{
+  display:flex; justify-content:space-between;
+  font-size:12px; color:var(--ink-soft);
+  font-family:'JetBrains Mono',monospace;
+  margin-bottom:6px;
+}
+.axis-bar-row .labels .active{color:var(--ink); font-weight:700;}
+.bar-track{height:8px; background:var(--paper); border:1px solid var(--line); border-radius:99px; overflow:hidden;}
+.bar-fill{height:100%; background:linear-gradient(90deg,var(--jade),var(--apricot));}
+
+.section-tag{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--apricot);
+  margin-bottom:6px;
+}
+.report-section{margin-top:8px;}
+.report-section + .report-section{margin-top:26px; padding-top:26px; border-top:1px solid var(--line);}
+
+.metric-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin-top:14px;}
+.metric{border:1px solid var(--line); border-radius:10px; padding:14px;}
+.metric .label{font-size:12px; color:var(--ink-soft);}
+.metric .val{font-family:'Fraunces',serif; font-size:22px; font-weight:600; margin-top:4px;}
+.metric .val small{font-family:'Inter',sans-serif; font-size:12px; color:var(--ink-soft); font-weight:400;}
+
+.routine-list{list-style:none; margin-top:14px; display:flex; flex-direction:column; gap:10px;}
+.routine-list li{
+  display:flex; gap:12px; align-items:baseline;
+  border:1px solid var(--line); border-radius:10px; padding:12px 16px;
+}
+.routine-list .time{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--jade); min-width:38px;}
+
+.option-compare{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px;}
+@media(max-width:520px){.option-compare{grid-template-columns:1fr;}}
+.option-card{border:1px solid var(--line); border-radius:10px; padding:16px;}
+.option-card h4{font-size:14px; margin-bottom:8px;}
+.option-card .pro{color:var(--jade); font-size:13px; margin-top:6px;}
+.option-card .con{color:#a15b3f; font-size:13px; margin-top:4px;}
+
+.note-banner{
+  margin-top:24px; padding:14px 16px;
+  background:var(--jade-soft);
+  border-left:3px solid var(--jade);
+  border-radius:8px;
+  font-size:13px;
+  color:var(--ink-soft);
+}
+
+.screen{display:none;}
+.screen.active{display:block;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ INTRO ============ -->
+  <div id="screen-intro" class="screen active">
+    <div class="eyebrow">SKIN PROFILE QUIZ</div>
+    <h1>肌タイプ診断で、<br>あなた仕様のレポートに。</h1>
+    <p class="lead">同じ肌データでも、知りたい深さや欲しい情報は人それぞれ。12問の質問から4つの軸であなたのタイプを判定し、説明の専門度・根拠の見せ方・提案の形をレポートに反映します。</p>
+
+    <div class="axis-preview">
+      <div class="axis-chip"><div class="k">AXIS 01 — 知識習熟度</div><div class="v">基礎 ⇄ 応用</div></div>
+      <div class="axis-chip"><div class="k">AXIS 02 — 情報スタイル</div><div class="v">データ重視 ⇄ 感覚重視</div></div>
+      <div class="axis-chip"><div class="k">AXIS 03 — 行動タイプ</div><div class="v">結果重視 ⇄ プロセス重視</div></div>
+      <div class="axis-chip"><div class="k">AXIS 04 — 関心の焦点</div><div class="v">トラブル対応 ⇄ 予防・維持</div></div>
+    </div>
+
+    <button class="primary" onclick="startQuiz()">診断をはじめる(所要1分)</button>
+  </div>
+
+  <!-- ============ QUIZ ============ -->
+  <div id="screen-quiz" class="screen">
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="card">
+      <div class="q-count" id="qCount">Q1 / 12</div>
+      <div class="q-text" id="qText"></div>
+      <div class="options" id="qOptions"></div>
+    </div>
+  </div>
+
+  <!-- ============ RESULT ============ -->
+  <div id="screen-result" class="screen">
+    <div class="type-code" id="typeCode">TYPE — B-D-P-G</div>
+    <div class="type-name" id="typeName"></div>
+    <p class="type-desc" id="typeDesc"></p>
+
+    <div class="axis-bars" id="axisBars"></div>
+
+    <div class="card" id="reportCard"></div>
+
+    <div class="note-banner">※ このレポートはサンプルの肌測定データに基づくデモです。実際の診断データを組み込む場合は、測定値と回答結果を掛け合わせて同じロジックで出し分けます。</div>
+
+    <button class="ghost" onclick="restart()">もう一度診断する</button>
+  </div>
+
+</div>
+
+<script>
+/* ---------------------------------------------------------
+   AXES: knowledge(A/B), style(D/S), action(R/P), focus(T/G)
+--------------------------------------------------------- */
+const QUESTIONS = [
+  // 知識習熟度 A=基礎 / B=応用
+  {axis:'knowledge', text:'「セラミド」や「ナイアシンアミド」といった成分名を見たとき、どちらに近いですか?', options:[
+    {t:'なんとなく「良さそう」で判断する', v:'A'},
+    {t:'成分の働きまである程度わかる', v:'B'}]},
+  {axis:'knowledge', text:'肌診断の結果に「経皮水分蒸散量(TEWL)」と出てきたら?', options:[
+    {t:'難しそうなので簡単な言葉で説明してほしい', v:'A'},
+    {t:'そのままの用語で数値を知りたい', v:'B'}]},
+  {axis:'knowledge', text:'スキンケアの情報収集は、普段どのくらいしていますか?', options:[
+    {t:'必要になったときに調べる程度', v:'A'},
+    {t:'成分やエビデンスを比較するのが好き', v:'B'}]},
+
+  // 情報スタイル D=データ / S=感覚
+  {axis:'style', text:'「肌の水分量が低下しています」と言われたら、次にどちらが欲しいですか?', options:[
+    {t:'具体的な数値やグラフでの根拠', v:'D'},
+    {t:'「乾燥で粉ふきしやすい状態」のような感覚的な説明', v:'S'}]},
+  {axis:'style', text:'商品を選ぶとき、決め手になりやすいのは?', options:[
+    {t:'臨床データや配合濃度', v:'D'},
+    {t:'使用感や口コミの雰囲気', v:'S'}]},
+  {axis:'style', text:'説明を読むとき、心地よく感じるのは?', options:[
+    {t:'根拠→結論の順で理詰めに書かれたもの', v:'D'},
+    {t:'たとえ話や情景でイメージできるもの', v:'S'}]},
+
+  // 行動タイプ R=結果重視 / P=プロセス重視
+  {axis:'action', text:'ケアの提案を受けるとき、理想的なのは?', options:[
+    {t:'「これだけやればOK」という一本道', v:'R'},
+    {t:'複数の選択肢とそれぞれのメリット・デメリット', v:'P'}]},
+  {axis:'action', text:'新しいスキンケアを始めるときの進め方は?', options:[
+    {t:'迷わずまず一つに決めて試す', v:'R'},
+    {t:'いくつか比較してから選びたい', v:'P'}]},
+  {axis:'action', text:'レポートの理想の長さは?', options:[
+    {t:'短く要点だけ', v:'R'},
+    {t:'多少長くても選べる情報がある方がいい', v:'P'}]},
+
+  // 関心の焦点 T=トラブル対応 / G=予防・維持
+  {axis:'focus', text:'肌診断を受けた一番の目的は?', options:[
+    {t:'今ある悩み(乾燥・毛穴など)を早く解決したい', v:'T'},
+    {t:'将来の肌トラブルを予防し、良い状態を保ちたい', v:'G'}]},
+  {axis:'focus', text:'レポートで先に読みたいのは?', options:[
+    {t:'今の肌の問題点と対処法', v:'T'},
+    {t:'今後に向けた継続的なケア方針', v:'G'}]},
+  {axis:'focus', text:'ケア用品を選ぶ基準として近いのは?', options:[
+    {t:'今の不調にすぐ効きそうか', v:'T'},
+    {t:'長く使い続けられ、予防に役立ちそうか', v:'G'}]},
+];
+
+const TYPE_META = {
+  knowledge:{A:'基礎', B:'応用'},
+  style:{D:'データ重視', S:'感覚重視'},
+  action:{R:'結果重視', P:'プロセス重視'},
+  focus:{T:'トラブル対応', G:'予防・維持'}
+};
+
+const TYPE_NAMES = {
+  'A-D-R-T':'堅実データ派・即解決型', 'A-D-R-G':'堅実データ派・コツコツ予防型',
+  'A-D-P-T':'比較検討データ派・解決型', 'A-D-P-G':'比較検討データ派・長期プラン型',
+  'A-S-R-T':'感覚シンプル派・即解決型', 'A-S-R-G':'感覚シンプル派・コツコツ予防型',
+  'A-S-P-T':'感覚比較派・解決型', 'A-S-P-G':'感覚比較派・長期プラン型',
+  'B-D-R-T':'理論即断派・集中対処型', 'B-D-R-G':'理論即断派・戦略維持型',
+  'B-D-P-T':'研究者気質・対処比較型', 'B-D-P-G':'研究者気質・長期最適化型',
+  'B-S-R-T':'直感派エキスパート・即対応型', 'B-S-R-G':'直感派エキスパート・維持型',
+  'B-S-P-T':'感性派プランナー・対処比較型', 'B-S-P-G':'感性派プランナー・長期構築型'
+};
+
+let current = 0;
+const answers = {knowledge:{A:0,B:0}, style:{D:0,S:0}, action:{R:0,P:0}, focus:{T:0,G:0}};
+
+function startQuiz(){
+  show('screen-quiz');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q = QUESTIONS[current];
+  document.getElementById('qCount').textContent = `Q${current+1} / ${QUESTIONS.length}`;
+  document.getElementById('qText').textContent = q.text;
+  document.getElementById('progressFill').style.width = `${(current/QUESTIONS.length)*100}%`;
+  const opts = document.getElementById('qOptions');
+  opts.innerHTML = '';
+  q.options.forEach(o=>{
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = o.t;
+    btn.onclick = ()=>selectOption(q.axis, o.v);
+    opts.appendChild(btn);
+  });
+}
+
+function selectOption(axis, val){
+  answers[axis][val]++;
+  current++;
+  if(current < QUESTIONS.length){
+    renderQuestion();
+  } else {
+    document.getElementById('progressFill').style.width = '100%';
+    showResult();
+  }
+}
+
+function dominant(axis, letters){
+  return answers[axis][letters[0]] >= answers[axis][letters[1]] ? letters[0] : letters[1];
+}
+
+function showResult(){
+  const k = dominant('knowledge', ['A','B']);
+  const s = dominant('style', ['D','S']);
+  const a = dominant('action', ['R','P']);
+  const f = dominant('focus', ['T','G']);
+  const code = `${k}-${s}-${a}-${f}`;
+
+  document.getElementById('typeCode').textContent = `TYPE — ${code}`;
+  document.getElementById('typeName').textContent = TYPE_NAMES[code] || 'あなたの肌タイプ';
+  document.getElementById('typeDesc').textContent =
+    `知識習熟度は「${TYPE_META.knowledge[k]}」、情報スタイルは「${TYPE_META.style[s]}」、行動タイプは「${TYPE_META.action[a]}」、関心の焦点は「${TYPE_META.focus[f]}」寄り。この組み合わせに合わせてレポートの語彙・根拠の見せ方・提案形式を調整しています。`;
+
+  renderAxisBars(k, s, a, f);
+  renderReport(k, s, a, f);
+  show('screen-result');
+}
+
+function renderAxisBars(k,s,a,f){
+  const rows = [
+    {axis:'knowledge', pair:['A','B'], active:k},
+    {axis:'style', pair:['D','S'], active:s},
+    {axis:'action', pair:['R','P'], active:a},
+    {axis:'focus', pair:['T','G'], active:f}
+  ];
+  const el = document.getElementById('axisBars');
+  el.innerHTML = '';
+  rows.forEach(r=>{
+    const total = answers[r.axis][r.pair[0]] + answers[r.axis][r.pair[1]];
+    const pct = total ? Math.round((answers[r.axis][r.active]/total)*100) : 50;
+    const row = document.createElement('div');
+    row.className = 'axis-bar-row';
+    row.innerHTML = `
+      <div class="labels">
+        <span class="${r.active===r.pair[0]?'active':''}">${TYPE_META[r.axis][r.pair[0]]}</span>
+        <span class="${r.active===r.pair[1]?'active':''}">${TYPE_META[r.axis][r.pair[1]]}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${r.active===r.pair[0]?pct:100-pct}%"></div></div>
+    `;
+    el.appendChild(row);
+  });
+}
+
+/* ---------------------------------------------------------
+   SAMPLE SKIN DATA (placeholder — swap with real diagnosis data)
+--------------------------------------------------------- */
+const SKIN = {
+  moisture: 42, moistureUnit:'%', moistureNote:'標準値60%に対しやや低め',
+  sebum: 58, sebumUnit:'%', sebumNote:'Tゾーンでやや過剰',
+  barrier: '低下傾向', tewl: 18.4,
+  pores: '中程度の目立ち(頬部)',
+  concern: '乾燥によるつっぱり感と毛穴の目立ち'
+};
+
+function renderReport(k,s,a,f){
+  const card = document.getElementById('reportCard');
+  let html = '';
+
+  // --- Section: 現在の肌状態 ---
+  html += `<div class="report-section"><div class="section-tag">Current State</div><h2>${f==='T' ? '今の肌状態と気になるポイント' : '肌の現在地'}</h2>`;
+  if(s==='D'){
+    html += `<div class="metric-grid">
+      <div class="metric"><div class="label">水分量</div><div class="val">${SKIN.moisture}<small>${SKIN.moistureUnit}</small></div></div>
+      <div class="metric"><div class="label">皮脂量</div><div class="val">${SKIN.sebum}<small>${SKIN.sebumUnit}</small></div></div>
+      <div class="metric"><div class="label">TEWL</div><div class="val">${SKIN.tewl}<small>g/m²h</small></div></div>
+      <div class="metric"><div class="label">バリア機能</div><div class="val" style="font-size:16px">${SKIN.barrier}</div></div>
+    </div>`;
+    if(k==='B'){
+      html += `<p class="lead">TEWL(経皮水分蒸散量)が${SKIN.tewl}g/m²hとやや高く、角層のバリア機能低下が示唆されます。水分量${SKIN.moisture}%は標準域を下回っており、皮脂量${SKIN.sebum}%との差から混合肌〜乾燥優位の状態と判断できます。</p>`;
+    } else {
+      html += `<p class="lead">数値上は「肌の水分が標準よりやや少なく、外部刺激から肌を守るバリア機能も弱くなっている」状態です。皮脂は多少出ているのに乾燥している、という一見矛盾した状態が起きやすいタイプです。</p>`;
+    }
+  } else {
+    if(k==='B'){
+      html += `<p class="lead">バリア機能は低下傾向で、TEWL値からも角層の保水力が落ちていることが読み取れます。皮脂分泌はTゾーン中心にやや過剰で、頬部では毛穴の目立ちが中程度見られます。</p>`;
+    } else {
+      html += `<p class="lead">今のあなたの肌は、「表面はしっとりしているようで、実は内側の水分が逃げやすい」状態。触るとつっぱる感じがあるのに、Tゾーンだけテカる——そんなちぐはぐな感覚があるかもしれません。頬の毛穴も少し目立ちやすいタイミングです。</p>`;
+    }
+  }
+  html += `</div>`;
+
+  // --- Section: ケア提案 ---
+  html += `<div class="report-section"><div class="section-tag">Recommendation</div><h2>おすすめのケア</h2>`;
+  if(a==='R'){
+    html += `<ul class="routine-list">
+      <li><span class="time">朝</span><span>${k==='B' ? 'セラミド配合の保湿クリームでバリアケア' : '保湿クリームをしっかりめに'}</span></li>
+      <li><span class="time">夜</span><span>${k==='B' ? 'ナイアシンアミド美容液→保湿クリームの順で重ねづけ' : '美容液のあと保湿クリームを重ねる'}</span></li>
+      <li><span class="time">週2</span><span>${k==='B' ? '低刺激のバリアケア用パックで集中保湿' : 'うるおいパックで肌を休ませる'}</span></li>
+    </ul>
+    <p class="lead" style="margin-top:14px;">まずはこの3ステップだけに絞って2週間続けてみてください。</p>`;
+  } else {
+    html += `<div class="option-compare">
+      <div class="option-card">
+        <h4>Option A — 保湿クリーム強化</h4>
+        <p style="font-size:13px;color:var(--ink-soft)">${k==='B' ? 'セラミド・コレステロール配合の高保湿クリームに切り替え' : '今より少しリッチなクリームに変える'}</p>
+        <div class="pro">◎ 即効性があり乾燥感がすぐ和らぐ</div>
+        <div class="con">△ Tゾーンはベタつきやすい</div>
+      </div>
+      <div class="option-card">
+        <h4>Option B — 美容液で土台から</h4>
+        <p style="font-size:13px;color:var(--ink-soft)">${k==='B' ? 'ナイアシンアミド美容液でバリア機能そのものを底上げ' : '肌を強くする美容液を先に取り入れる'}</p>
+        <div class="pro">◎ 根本改善につながりやすい</div>
+        <div class="con">△ 効果を感じるまで3〜4週間ほど</div>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:14px;">${f==='G' ? '長期的な肌質改善を優先するならOption Bがおすすめですが、乾燥がつらい今はAを併用しても構いません。' : '今のつっぱり感をすぐ軽くしたいならA、余裕があれば両方の併用も検討できます。'}</p>`;
+  }
+  html += `</div>`;
+
+  // --- Section: 焦点に応じた締め ---
+  html += `<div class="report-section"><div class="section-tag">${f==='T' ? 'Next Check' : 'Long-term Plan'}</div><h2>${f==='T' ? '次の見直しタイミング' : '3ヶ月後を見据えて'}</h2>`;
+  if(f==='T'){
+    html += `<p class="lead">2週間ケアを続けて、${SKIN.concern}が軽減しているかを目安に見直しましょう。変化が乏しい場合は保湿の質(成分)を見直すサインです。</p>`;
+  } else {
+    html += `<p class="lead">今回の主な課題は${SKIN.concern}ですが、これは季節や紫外線量でも変動します。3ヶ月ごとに水分量とバリア機能を再チェックし、季節に応じてケアの強度を調整していくのが理想的です。</p>`;
+  }
+  html += `</div>`;
+
+  card.innerHTML = html;
+}
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function restart(){
+  current = 0;
+  Object.keys(answers).forEach(ax=>Object.keys(answers[ax]).forEach(k=>answers[ax][k]=0));
+  show('screen-intro');
+}
+</script>
+</body>
+</html>
